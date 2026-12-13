@@ -1,0 +1,11 @@
+# .contact-form
+*.gs
+#STYLE-GUIDE.md
+STYLE-GUIDE.md
+*.md
+# .DS_Store
+.DS_Store
+#README.md
+README.md
+*.txt
+*.log
