@@ -154,6 +154,8 @@ transition:transform .55s var(--bounce),opacity var(--t),box-shadow var(--t)}
 .gf .st{min-height:1.5em;margin:6px 0 0;font-size:.875rem;text-align:center}
 /* 9 partners */
 .ptn{background:#fff;padding:var(--gap) 0;color:#1E1E1E}
+/* Heading above the partner logos (was an inline style in index.html) */
+.ptn-title{text-align:center;margin:0 0 40px 0}
 .pw{display:grid;grid-template-columns:repeat(4,1fr);gap:28px 24px;align-items:center;justify-items:center}
 .pw img{width:min(100%,180px);height:72px;object-fit:contain;opacity:.82;transition:opacity var(--t),transform var(--t)}.pw img:hover{opacity:1;transform:scale(1.05)}
 /* footer */

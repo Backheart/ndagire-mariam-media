@@ -120,8 +120,9 @@
   /* --------------------------------------------------------------------------
    * 3. Pause Off-Screen Loops (saves processing power / battery)
    * live(el) is true only while el is on screen and the tab is visible.
-   * Videos and the floating logo are paused/resumed directly; the ticker, hero
-   * slideshow and brand carousel check live() on every tick.
+   * Videos and the floating logo are paused/resumed directly; the ticker and
+   * brand carousel check live() on every tick. (The hero slideshow has its own
+   * stop/restart logic in section 5.)
    * To pause a new looping animation, add its selector to the list below.
    * -------------------------------------------------------------------------- */
   const onScreen = new WeakMap();
@@ -143,7 +144,7 @@
       syncLoop(entry.target);
     });
   });
-  const watchedLoops = Array.from(document.querySelectorAll('#page-home video, .float, .tk, .hero, #car'));
+  const watchedLoops = Array.from(document.querySelectorAll('#page-home video, .float, .tk, #car'));
   watchedLoops.forEach((el) => loopObserver.observe(el));
   document.addEventListener('visibilitychange', () => watchedLoops.forEach(syncLoop));
 
@@ -175,25 +176,68 @@
 
   /* --------------------------------------------------------------------------
    * 5. Hero Background Photo Cycle
-   * 0.5s fade in, ~2.5s hold, 0.5s fade out to the gradient.
+   * Each photo fades in, holds for about 2.5s, then fades out (the grey
+   * gradient behind it shows for a moment between photos).
+   *
+   * Scrolling away: the cycle STOPS completely (no timers keep running).
+   * Scrolling back: the cycle RESTARTS from the first photo, which appears
+   * instantly, so a visitor never lands on the grey background.
    * -------------------------------------------------------------------------- */
   const heroEl = document.querySelector('.hero');
   const heroImages = Array.from(document.querySelectorAll('.hero .bg'));
-  if (heroEl && heroImages.length > 0) {
-    let heroIndex = 0;
-    let isFirstStep = true;
 
-    const cycleHero = () => {
-      if (!isFirstStep && !live(heroEl)) return; // the first photo always shows
-      isFirstStep = false;
+  if (heroEl && heroImages.length > 0) {
+    let heroIndex = 0;      // which photo comes next
+    let heroLoop = null;    // the repeating timer (a new photo every 3.5s)
+    let hideTimer = null;   // the one-off timer that fades the current photo out
+    let heroInView = false; // is the hero on screen right now?
+
+    // Show the next photo, and schedule its fade-out after 3 seconds
+    const showNextSlide = () => {
       const slide = heroImages[heroIndex];
-      slide.classList.add('on');
-      setTimeout(() => slide.classList.remove('on'), 3000);
-      heroIndex = (heroIndex + 1) % heroImages.length;
+      slide.classList.add('on'); // CSS fades photos in when they get the class "on"
+      hideTimer = setTimeout(() => slide.classList.remove('on'), 3000);
+      heroIndex = (heroIndex + 1) % heroImages.length; // after the last photo, go back to the first
     };
 
-    cycleHero();
-    setInterval(cycleHero, 3500);
+    // Stop the cycle: cancel both timers so nothing keeps running off screen
+    const stopHero = () => {
+      clearInterval(heroLoop);
+      clearTimeout(hideTimer);
+    };
+
+    // Restart the cycle from the first photo, with no grey and no fade-in
+    const startHero = () => {
+      stopHero();
+      heroIndex = 0;
+
+      // Switch the fade effect OFF for a moment so changes happen instantly.
+      // ("opacity 0s" = no fade; the slow zoom, "transform 3.4s", is kept.)
+      heroImages.forEach((img) => {
+        img.style.transition = 'none';
+        img.classList.remove('on'); // clear whatever was showing before
+      });
+      heroImages[0].style.transition = 'opacity 0s, transform 3.4s linear';
+
+      showNextSlide();     // photo 1 appears instantly
+      void heroEl.offsetWidth; // force the browser to apply the instant change now
+      heroImages.forEach((img) => (img.style.transition = '')); // fades work normally again
+
+      heroLoop = setInterval(showNextSlide, 3500);
+    };
+
+    // Watch the hero: restart when it enters the screen, stop when it leaves
+    new IntersectionObserver(([entry]) => {
+      heroInView = entry.isIntersecting;
+      if (heroInView && !document.hidden) startHero();
+      else stopHero();
+    }).observe(heroEl);
+
+    // Also stop when the browser tab is hidden, and restart when it comes back
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopHero();
+      else if (heroInView) startHero();
+    });
   }
 
   /* --------------------------------------------------------------------------
