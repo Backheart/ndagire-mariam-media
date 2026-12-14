@@ -327,7 +327,7 @@ svg.deco{overflow:visible}
 /* #region Page 3: Film School */
 /* ===================== Page 3: Film & Performing Arts School (MNFPAC) ===================== */
 .hero3{position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);height:min(58vw,calc(100vh - 68px));height:min(58vw,calc(100svh - 68px));min-height:420px;max-height:780px;overflow:hidden;background:#2a2420}
-.hero3 img{grid-area:1/1;width:100%;height:100%;object-fit:cover;object-position:50% 35%}
+.hero3 img{grid-area:1/1;width:100%;height:100%;object-fit:cover;object-position:50% 28%}
 .hero3::after{content:"";grid-area:1/1;pointer-events:none;background:linear-gradient(transparent 45%,rgba(0,0,0,.6))}
 .cap3{grid-area:1/1;z-index:1;align-self:end;justify-self:center;text-align:center;padding:0 16px clamp(18px,3vw,40px);color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.6)}
 .cap3 h1{margin:0;font:800 clamp(2rem,3.5vw,3rem)/1.1 'Hanuman',Georgia,serif;letter-spacing:.02em;text-transform:uppercase}
@@ -370,15 +370,15 @@ svg.deco{overflow:visible}
 .deco.rects{left:-4%;top:50%;width:min(520px,60%);transform:translateY(-50%);opacity:.7}
 
 /* 6. Recognition */
-.p3>.p3-recog{margin-block:56px}
+.p3>.p3-recog{margin-block:120px}
 .p3-recog .frost3{width:min(92%,820px);margin-inline:auto;padding:40px 32px;text-align:center;border-radius:18px}
 .p3-recog h2{margin:0 0 14px;font:700 var(--h2)/1.25 'Hanuman',Georgia,serif;color:var(--crimson)}
 .p3-recog p{margin:0 auto;max-width:640px;font-size:.9375rem;line-height:1.65}
 
 /* 7, 10. Full-bleed banners */
 .p3>.p3-full{margin-top:var(--gap);margin-inline:0}
-.p3-full img{width:100%;height:auto;max-height:82vh;object-fit:cover}
-.p3-full.grad img{aspect-ratio:21/9;object-position:50% 60%}
+.p3-full img{width:100%;height:auto;max-height:82vh;object-fit:cover;object-position:50% 10%}
+.p3-full.grad img{aspect-ratio:21/19;object-position:50% 50%}
 .grad>p{width:min(92%,760px);margin:28px auto 0;text-align:center;font-size:.9375rem;line-height:1.65}
 
 /* 8. Bento */
@@ -388,14 +388,14 @@ svg.deco{overflow:visible}
 .bento3{width:min(92%,960px);display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .bento3 figure{margin:0;overflow:hidden;border-radius:14px;aspect-ratio:1/1;background:#d9cfc8}
 .bento3 .pano{grid-column:1/-1;aspect-ratio:21/9;border-radius:16px}
-.bento3 .pano img{object-position:50% 45%}
+.bento3 .pano img{object-position:50% 14%}
 .bento3 img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;transition:transform .5s var(--ease)}
 .bento3 figure{position:relative;transition:transform .6s var(--pop),box-shadow .4s ease}
 .bento3 img{transition:transform .65s var(--pop)}
 .bento3 figure:hover{z-index:2;box-shadow:0 20px 38px rgba(40,20,10,.34)}
 .bento3 figure:nth-child(odd):hover{transform:translateY(-12px) rotate(-2.2deg) scale(1.06)}
 .bento3 figure:nth-child(even):hover{transform:translateY(-12px) rotate(2.2deg) scale(1.06)}
-.bento3 figure.pano:hover{transform:translateY(-8px) scale(1.025);rotate:0deg}
+.bento3 figure.pano:hover{transform:translateY(-8px) rotate(-2.2deg) scale(1.025);rotate:0deg}
 .bento3 figure:hover img{transform:scale(1.14)}
 .bento3 figure:active{transform:scale(.97);transition-duration:.15s}
 /* bouncier lift on the other Page 3 cards and photos */

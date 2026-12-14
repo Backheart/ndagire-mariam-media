@@ -1,228 +1,568 @@
-/* ===================== Shared: mobile menu + page router ===================== */
-(function(){
-  /* Mobile menu */
-  var nav=document.querySelector('.nav'),bb=nav.querySelector('.burger');
-  function menu(o){nav.classList.toggle('open',o);bb.setAttribute('aria-expanded',o)}
-  bb.addEventListener('click',function(e){e.stopPropagation();menu(!nav.classList.contains('open'))});
-  [].forEach.call(nav.querySelectorAll('ul a'),function(a){a.addEventListener('click',function(){menu(false)})});
-  addEventListener('keydown',function(e){if(e.key==='Escape')menu(false)});
-  document.addEventListener('click',function(e){if(!nav.contains(e.target))menu(false)});
+(() => {
+  'use strict';
 
-  /* Router: one HTML file, several pages. Link to a page with href="#/film-house".
-     To add a page: add <div id="page-NAME" class="page" hidden>, then add it to PAGES and ROUTES. */
-  var PAGES={home:document.getElementById('page-home'),film:document.getElementById('page-film'),school:document.getElementById('page-school'),residency:document.getElementById('page-residency'),friday:document.getElementById('page-friday'),music:document.getElementById('page-music'),stapac:document.getElementById('page-stapac'),audio:document.getElementById('page-audio'),festival:document.getElementById('page-festival')};
-  var ROUTES={'#/':'home','#/home':'home','#/film-house':'film','#/film-school':'school','#/residency':'residency','#/friday-night-lights':'friday','#/music-icon':'music','#/stapac':'stapac','#/audio-drama':'audio','#/festival':'festival'};
-  var TITLES={home:'Ndagire Mariam Media',film:'The Land of Movies | Ndagire Mariam Media',school:'Film & Performing Arts School | Ndagire Mariam Media',residency:'Theatre Residency | Ndagire Mariam Media',friday:'Friday Night Lights Star | Ndagire Mariam Media',music:'The Next Uganda Music Icon | Ndagire Mariam Media',stapac:'STAPAC Festival | Ndagire Mariam Media',audio:'Audio Dramas & Voice Production | Ndagire Mariam Media',festival:'Theatre & Performing Arts Festival | Ndagire Mariam Media'};
-  function show(name){
-    Object.keys(PAGES).forEach(function(k){PAGES[k].hidden=(k!==name)});
-    document.title=TITLES[name];document.documentElement.setAttribute('data-page',name);
-    dispatchEvent(new Event('resize'));dispatchEvent(new Event('scroll'));
-  }
-  function pageOf(el){return PAGES.film.contains(el)?'film':PAGES.school.contains(el)?'school':PAGES.residency.contains(el)?'residency':PAGES.friday.contains(el)?'friday':PAGES.music.contains(el)?'music':PAGES.stapac.contains(el)?'stapac':PAGES.audio.contains(el)?'audio':PAGES.festival.contains(el)?'festival':'home'}
-  function route(){
-    var h=location.hash;
-    if(!h||ROUTES[h]){show(ROUTES[h]||'home');scrollTo({top:0,left:0,behavior:'instant'});return}
-    var el=document.getElementById(decodeURIComponent(h.slice(1)));
-    if(!el)return;
-    show(pageOf(el));
-    requestAnimationFrame(function(){el.scrollIntoView({behavior:'smooth'})});
-  }
-  addEventListener('hashchange',route);
-  route();
-})();
+  /* --------------------------------------------------------------------------
+   * 0. Shared helpers
+   * Media queries are kept as live objects, so .matches is read at the moment
+   * it is needed (a rotated tablet or resized window is picked up correctly).
+   * -------------------------------------------------------------------------- */
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const desktopHover = window.matchMedia('(hover: hover) and (min-width: 821px)');
+  const anyHover = window.matchMedia('(hover: hover)');
+  const $ = (id) => document.getElementById(id);
+  const randomBetween = (min, max) => min + Math.random() * (max - min);
+  const smoothstep = (edge0, edge1, x) => {
+    const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  };
 
-/* ===================== Home page ===================== */
-(function(){
-  if(!document.getElementById('bento'))return; /* home page only */
-  var rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  /* Pause loops that are out of view (or when the tab is hidden) to save processing power.
-     live(el) is true only while el is on screen; videos and the floating logo are paused/resumed directly. */
-  var onScreen=new WeakMap();
-  function live(el){return !document.hidden&&onScreen.get(el)===true}
-  function sync(el){var on=!document.hidden&&onScreen.get(el)===true;
-    if(el.tagName==='VIDEO'){if(on){var pr=el.play();if(pr&&pr.catch)pr.catch(function(){})}else el.pause()}
-    else if(el.classList.contains('float'))el.classList.toggle('paused',!on)}
-  var loopIO=new IntersectionObserver(function(es){es.forEach(function(e){onScreen.set(e.target,e.isIntersecting);sync(e.target)})});
-  var watched=[].slice.call(document.querySelectorAll('#page-home video,.float,.tk,.hero,#car'));
-  watched.forEach(function(el){loopIO.observe(el)});
-  document.addEventListener('visibilitychange',function(){watched.forEach(sync)});
-  /* Loop 1: vertical ticker, 2.5s */
-  var tk=document.getElementById('tk'),n=tk.children.length-1,i=0,H=function(){return tk.children[0].offsetHeight};
-  setInterval(function(){
-    if(!live(tk.parentNode))return; /* paused off screen */
-    i++;tk.style.transition='transform .7s cubic-bezier(.22,1,.36,1)';tk.style.transform='translateY('+(-i*H())+'px)';
-    if(i===n){setTimeout(function(){tk.style.transition='none';tk.style.transform='translateY(0)';i=0},750)}
-  },2500);
-  /* Loop 2: hero photo cycle: 0.5s fade in, ~2.5s hold, 0.5s fade out to gradient */
-  var bg=[].slice.call(document.querySelectorAll('.hero .bg')),k=0;
-  var heroEl=document.querySelector('.hero');
-  var firstStep=true;
-  function step(){if(!firstStep&&!live(heroEl))return; /* paused off screen (first photo always shows) */
-    firstStep=false;
-    var el=bg[k];el.classList.add('on');setTimeout(function(){el.classList.remove('on')},3000);k=(k+1)%bg.length}
-  step();setInterval(step,3500);
-  /* Brand carousel */
-  var car=[].slice.call(document.querySelectorAll('#car img')),c=0;
-  var carEl=document.getElementById('car');
-  setInterval(function(){if(!live(carEl))return; /* paused off screen */
-    car[c].classList.remove('on');c=(c+1)%car.length;car[c].classList.add('on')},3200);
-  /* Bento: randomised bouncy scatter-in (replays on every re-entry) + parting on mouseleave */
-  var bento=document.getElementById('bento'),cards=[].slice.call(bento.children),played=false;
-  var rnd=function(a,b){return a+Math.random()*(b-a)};
-  function scatter(){
-    bento.classList.remove('parted');
-    cards.forEach(function(el){
-      el.style.transition='none';el.classList.add('pre');
-      el.style.setProperty('--ex',rnd(-260,260)+'px');el.style.setProperty('--ey',rnd(60,240)+'px');el.style.setProperty('--er',rnd(-16,16)+'deg');
+  /* --------------------------------------------------------------------------
+   * 1. Mobile Navigation Menu
+   * Toggles via burger button; closes on link click, Escape, or outside click.
+   * -------------------------------------------------------------------------- */
+  const nav = document.querySelector('.nav');
+  const burgerBtn = nav?.querySelector('.burger');
+
+  if (nav && burgerBtn) {
+    const setMenuOpen = (isOpen) => {
+      nav.classList.toggle('open', isOpen);
+      burgerBtn.setAttribute('aria-expanded', String(isOpen));
+    };
+
+    burgerBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMenuOpen(!nav.classList.contains('open'));
     });
-    void bento.offsetWidth;cards.forEach(function(el){el.style.transition=''});
-  }
-  function play(){
-    bento.classList.add('fly');
-    cards.forEach(function(el){
-      el.style.transitionDelay=Math.round(rnd(0,450))+'ms';
-      if(!rm)el.style.transitionDuration=Math.round(rnd(800,1250))+'ms,600ms,350ms';
-      el.classList.remove('pre');['--ex','--ey','--er'].forEach(function(p){el.style.removeProperty(p)});
+    nav.querySelectorAll('ul a').forEach((link) => {
+      link.addEventListener('click', () => setMenuOpen(false));
     });
-    setTimeout(function(){bento.classList.remove('fly');cards.forEach(function(el){el.style.transitionDelay='';el.style.transitionDuration=''})},1900);
-  }
-  scatter();
-  new IntersectionObserver(function(es){var e=es[0];
-    if(e.isIntersecting&&e.intersectionRatio>=.25&&!played){played=true;play()}
-    else if(!e.isIntersecting&&played){played=false;scatter()}
-  },{threshold:[0,.25]}).observe(bento);
-  function nudge(on){
-    cards.forEach(function(el){
-      el.style.transitionDelay=Math.round(rnd(0,120))+'ms';
-      if(!el.classList.contains('c')){if(on)el.style.setProperty('--er',rnd(-7,7)+'deg');else el.style.removeProperty('--er')}
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setMenuOpen(false);
     });
-    setTimeout(function(){cards.forEach(function(el){el.style.transitionDelay=''})},700);
-  }
-  if(matchMedia('(hover:hover) and (min-width:821px)').matches){
-    bento.addEventListener('mouseleave',function(){if(played){nudge(true);bento.classList.add('parted')}});
-    bento.addEventListener('mouseenter',function(){nudge(false);bento.classList.remove('parted')});
+    document.addEventListener('click', (e) => {
+      if (!nav.contains(e.target)) setMenuOpen(false);
+    });
   }
 
-  /* Section 4: staggered reveal */
-  var vis=document.getElementById('vision');
-  new IntersectionObserver(function(es,o){if(!es[0].isIntersecting)return;o.disconnect();
-    [].forEach.call(vis.querySelectorAll('.rv'),function(el,j){setTimeout(function(){el.classList.add('show')},j*350)})},{threshold:.3}).observe(vis);
+  /* --------------------------------------------------------------------------
+   * 2. Page Router
+   * One HTML file, several pages. Link to a page with href="#/film-house".
+   * To add a page: add <div id="page-NAME" class="page" hidden>, then add it
+   * to PAGES, ROUTES and TITLES below.
+   * -------------------------------------------------------------------------- */
+  const SITE = 'Ndagire Mariam Media';
+  const PAGES = {
+    home: $('page-home'),
+    film: $('page-film'),
+    school: $('page-school'),
+    residency: $('page-residency'),
+    friday: $('page-friday'),
+    music: $('page-music'),
+    stapac: $('page-stapac'),
+    audio: $('page-audio'),
+    festival: $('page-festival'),
+  };
+  const ROUTES = {
+    '#/': 'home',
+    '#/home': 'home',
+    '#/film-house': 'film',
+    '#/film-school': 'school',
+    '#/residency': 'residency',
+    '#/friday-night-lights': 'friday',
+    '#/music-icon': 'music',
+    '#/stapac': 'stapac',
+    '#/audio-drama': 'audio',
+    '#/festival': 'festival',
+  };
+  const TITLES = {
+    home: SITE,
+    film: `The Land of Movies | ${SITE}`,
+    school: `Film & Performing Arts School | ${SITE}`,
+    residency: `Theatre Residency | ${SITE}`,
+    friday: `Friday Night Lights Star | ${SITE}`,
+    music: `The Next Uganda Music Icon | ${SITE}`,
+    stapac: `STAPAC Festival | ${SITE}`,
+    audio: `Audio Dramas & Voice Production | ${SITE}`,
+    festival: `Theatre & Performing Arts Festival | ${SITE}`,
+  };
 
-  /* Section 6: scroll-driven close-up -> layout */
-  var fs=document.getElementById('founder'),fin=fs.querySelector('.fsin'),fbg=document.getElementById('fbg'),fc=fs.querySelector('.fcon');
-  fbg.src=document.getElementById('fpor').src;
-  var sm=function(a,b,x){x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
-  function fp(){
-    if(innerWidth<=820){fc.style.opacity='';fc.style.transform='';return}if(rm)return;
-    var r=fs.getBoundingClientRect(),top=parseFloat(getComputedStyle(fin).top)||80,range=r.height-fin.offsetHeight,p=Math.min(1,Math.max(0,(top-r.top)/range));
-    var z=sm(0,.6,p);
-    fbg.style.transform='scale('+(3.2-2.15*z)+')';
-    fbg.style.filter='blur('+(7-3*z)+'px)';
-    fbg.style.opacity=(0.9-0.78*sm(.35,.8,p));
-    fc.style.opacity=sm(.45,.8,p);fc.style.transform='translateY('+(24*(1-sm(.45,.8,p)))+'px)';
-  }
-  if(rm){fbg.style.cssText='opacity:.15;transform:none;filter:blur(4px)';fc.style.opacity=1}
-  addEventListener('scroll',fp,{passive:true});addEventListener('resize',fp);fp();
+  const showPage = (name) => {
+    Object.entries(PAGES).forEach(([key, page]) => {
+      page.hidden = key !== name;
+    });
+    document.title = TITLES[name];
+    document.documentElement.setAttribute('data-page', name);
+    // Let scroll/resize-driven effects recalculate for the newly shown page
+    window.dispatchEvent(new Event('resize'));
+    window.dispatchEvent(new Event('scroll'));
+  };
 
-  /* Contact form: sends the message to a Google Apps Script web app (Google Sheet + email).
-     Paste your deployed web app URL below. While it is still the placeholder, the form falls back
-     to opening the visitor's email app so messages are never lost. */
-  var SCRIPT_URL='https://script.google.com/macros/s/AKfycbwbOK11lcvekpqOpOuxlH11sGqX0yNz10TTaFyv_AP5GoJOj4NpHpgnwdFYUvpsz5--/exec';
-  var MAIL_TO='nmtheatreresidence26@gmail.com';
-  var cf=document.getElementById('cf');
-  var cs=document.getElementById('cs');
-  var sending=false;
-  /* trim, drop control characters (keep line breaks in the message) and cap the length */
-  function clean(v,max,multiline){
-    v=String(v==null?'':v);
-    v=multiline?v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,''):v.replace(/[\u0000-\u001F\u007F]/g,' ');
-    return v.trim().slice(0,max);
-  }
-  cf.addEventListener('submit',function(e){
-    e.preventDefault();
-    if(sending)return;
-    var btn=cf.querySelector('button[type="submit"]');
-    var f=new FormData(cf);
-    /* honeypot: real visitors never see or fill this field, bots do */
-    if(clean(f.get('website'),200)!==''){cs.textContent='Thank you! Your message has been sent.';cf.reset();return}
-    var nameVal=clean(f.get('n'),80),emailVal=clean(f.get('e'),120),msgVal=clean(f.get('m'),2000,true);
-    if(!nameVal||!emailVal||!msgVal){cs.textContent='Please fill in your name, email, and message.';return}
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)){cs.textContent='Please enter a valid email address.';return}
-    /* only a deployed web app link (…/macros/s/…/exec) counts; an editor link (…/projects/…/edit) can never receive the form */
-    if(!/^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[^\/]+\/exec$/.test(SCRIPT_URL)){
-      /* endpoint not configured yet: fall back to the visitor's email app */
-      location.href='mailto:'+MAIL_TO+'?subject='+encodeURIComponent('Message from '+nameVal)+'&body='+encodeURIComponent(msgVal+'\n\n'+nameVal+' ('+emailVal+')');
-      cs.textContent='Opening your email app. If nothing opens, please write to '+MAIL_TO+'.';
+  // Which page an element (e.g. an in-page #anchor target) lives on
+  const pageOf = (el) =>
+    Object.keys(PAGES).find((key) => key !== 'home' && PAGES[key].contains(el)) || 'home';
+
+  const route = () => {
+    const hash = window.location.hash;
+    if (!hash || ROUTES[hash]) {
+      showPage(ROUTES[hash] || 'home');
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       return;
     }
-    var out=new FormData();
-    out.append('n',nameVal);out.append('e',emailVal);out.append('m',msgVal);
-    sending=true;btn.disabled=true;btn.textContent='Sending...';cs.textContent='';
-    var ctl=window.AbortController?new AbortController():null;
-    var timer=ctl?setTimeout(function(){ctl.abort()},15000):0;
-    fetch(SCRIPT_URL,{method:'POST',body:out,signal:ctl?ctl.signal:undefined})
-      .then(function(res){if(!res.ok)throw new Error('Request failed');return res.json()})
-      .then(function(data){
-        if(data&&data.result==='success'){cs.textContent='Thank you! Your message has been sent.';cf.reset()}
-        else{cs.textContent='Could not send your message. Please try again.'}
-      })
-      .catch(function(){cs.textContent='Something went wrong. Please email '+MAIL_TO+' directly.'})
-      .finally(function(){clearTimeout(timer);sending=false;btn.disabled=false;btn.textContent='Send Message'});
+    const target = $(decodeURIComponent(hash.slice(1)));
+    if (!target) return;
+    showPage(pageOf(target));
+    requestAnimationFrame(() => target.scrollIntoView({ behavior: 'smooth' }));
+  };
+
+  window.addEventListener('hashchange', route);
+  route();
+
+  /* --------------------------------------------------------------------------
+   * 3. Pause Off-Screen Loops (saves processing power / battery)
+   * live(el) is true only while el is on screen and the tab is visible.
+   * Videos and the floating logo are paused/resumed directly; the ticker, hero
+   * slideshow and brand carousel check live() on every tick.
+   * To pause a new looping animation, add its selector to the list below.
+   * -------------------------------------------------------------------------- */
+  const onScreen = new WeakMap();
+  const live = (el) => !document.hidden && onScreen.get(el) === true;
+
+  const syncLoop = (el) => {
+    const isOn = live(el);
+    if (el.tagName === 'VIDEO') {
+      if (isOn) el.play()?.catch(() => {});
+      else el.pause();
+    } else if (el.classList.contains('float')) {
+      el.classList.toggle('paused', !isOn);
+    }
+  };
+
+  const loopObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      onScreen.set(entry.target, entry.isIntersecting);
+      syncLoop(entry.target);
+    });
+  });
+  const watchedLoops = Array.from(document.querySelectorAll('#page-home video, .float, .tk, .hero, #car'));
+  watchedLoops.forEach((el) => loopObserver.observe(el));
+  document.addEventListener('visibilitychange', () => watchedLoops.forEach(syncLoop));
+
+  /* --------------------------------------------------------------------------
+   * 4. Vertical Text Ticker
+   * Cycles upward every 2.5s and resets seamlessly at the cloned last item.
+   * -------------------------------------------------------------------------- */
+  const ticker = $('tk');
+  if (ticker && ticker.children.length > 1) {
+    const slideCount = ticker.children.length - 1;
+    let currentIndex = 0;
+
+    setInterval(() => {
+      if (!live(ticker.parentNode)) return;
+      currentIndex++;
+      const rowHeight = ticker.children[0].offsetHeight;
+      ticker.style.transition = 'transform .7s cubic-bezier(.22, 1, .36, 1)';
+      ticker.style.transform = `translateY(${-currentIndex * rowHeight}px)`;
+
+      if (currentIndex === slideCount) {
+        setTimeout(() => {
+          ticker.style.transition = 'none';
+          ticker.style.transform = 'translateY(0)';
+          currentIndex = 0;
+        }, 750);
+      }
+    }, 2500);
+  }
+
+  /* --------------------------------------------------------------------------
+   * 5. Hero Background Photo Cycle
+   * 0.5s fade in, ~2.5s hold, 0.5s fade out to the gradient.
+   * -------------------------------------------------------------------------- */
+  const heroEl = document.querySelector('.hero');
+  const heroImages = Array.from(document.querySelectorAll('.hero .bg'));
+  if (heroEl && heroImages.length > 0) {
+    let heroIndex = 0;
+    let isFirstStep = true;
+
+    const cycleHero = () => {
+      if (!isFirstStep && !live(heroEl)) return; // the first photo always shows
+      isFirstStep = false;
+      const slide = heroImages[heroIndex];
+      slide.classList.add('on');
+      setTimeout(() => slide.classList.remove('on'), 3000);
+      heroIndex = (heroIndex + 1) % heroImages.length;
+    };
+
+    cycleHero();
+    setInterval(cycleHero, 3500);
+  }
+
+  /* --------------------------------------------------------------------------
+   * 6. Brand Logo Carousel
+   * Rotates the active `.on` class across the brand images every 3.2s.
+   * -------------------------------------------------------------------------- */
+  const carousel = $('car');
+  const carouselImages = Array.from(document.querySelectorAll('#car img'));
+  if (carousel && carouselImages.length > 1) {
+    let brandIndex = 0;
+
+    setInterval(() => {
+      if (!live(carousel)) return;
+      carouselImages[brandIndex].classList.remove('on');
+      brandIndex = (brandIndex + 1) % carouselImages.length;
+      carouselImages[brandIndex].classList.add('on');
+    }, 3200);
+  }
+
+  /* --------------------------------------------------------------------------
+   * 7. Bento Grid Scatter-In & Hover Parting
+   * Scatters cards off-centre, animates them in when scrolled into view,
+   * resets when scrolled away (so it replays), and nudges outer cards on
+   * desktop mouseleave.
+   * -------------------------------------------------------------------------- */
+  const bento = $('bento');
+  if (bento) {
+    const cards = Array.from(bento.children);
+    let hasPlayed = false;
+
+    const scatterCards = () => {
+      bento.classList.remove('parted');
+      cards.forEach((card) => {
+        card.style.transition = 'none';
+        card.classList.add('pre');
+        card.style.setProperty('--ex', `${randomBetween(-260, 260)}px`);
+        card.style.setProperty('--ey', `${randomBetween(60, 240)}px`);
+        card.style.setProperty('--er', `${randomBetween(-16, 16)}deg`);
+      });
+      void bento.offsetWidth; // force a reflow so the scattered positions commit
+      cards.forEach((card) => {
+        card.style.transition = '';
+      });
+    };
+
+    const playEntrance = () => {
+      bento.classList.add('fly');
+      cards.forEach((card) => {
+        card.style.transitionDelay = `${Math.round(randomBetween(0, 450))}ms`;
+        if (!prefersReducedMotion.matches) {
+          card.style.transitionDuration = `${Math.round(randomBetween(800, 1250))}ms, 600ms, 350ms`;
+        }
+        card.classList.remove('pre');
+        ['--ex', '--ey', '--er'].forEach((prop) => card.style.removeProperty(prop));
+      });
+      setTimeout(() => {
+        bento.classList.remove('fly');
+        cards.forEach((card) => {
+          card.style.transitionDelay = '';
+          card.style.transitionDuration = '';
+        });
+      }, 1900);
+    };
+
+    const nudgeCards = (isParted) => {
+      cards.forEach((card) => {
+        card.style.transitionDelay = `${Math.round(randomBetween(0, 120))}ms`;
+        if (!card.classList.contains('c')) {
+          if (isParted) card.style.setProperty('--er', `${randomBetween(-7, 7)}deg`);
+          else card.style.removeProperty('--er');
+        }
+      });
+      setTimeout(() => {
+        cards.forEach((card) => {
+          card.style.transitionDelay = '';
+        });
+      }, 700);
+    };
+
+    scatterCards();
+
+    new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.25 && !hasPlayed) {
+          hasPlayed = true;
+          playEntrance();
+        } else if (!entry.isIntersecting && hasPlayed) {
+          hasPlayed = false;
+          scatterCards();
+        }
+      },
+      { threshold: [0, 0.25] }
+    ).observe(bento);
+
+    bento.addEventListener('mouseleave', () => {
+      if (desktopHover.matches && hasPlayed) {
+        nudgeCards(true);
+        bento.classList.add('parted');
+      }
+    });
+    bento.addEventListener('mouseenter', () => {
+      if (desktopHover.matches) {
+        nudgeCards(false);
+        bento.classList.remove('parted');
+      }
+    });
+  }
+
+  /* --------------------------------------------------------------------------
+   * 8. Vision Section Staggered Reveal
+   * Reveals `.rv` elements one after another (350ms apart) once 30% visible.
+   * -------------------------------------------------------------------------- */
+  const visionSection = $('vision');
+  if (visionSection) {
+    new IntersectionObserver(
+      ([entry], observer) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        visionSection.querySelectorAll('.rv').forEach((el, index) => {
+          setTimeout(() => el.classList.add('show'), index * 350);
+        });
+      },
+      { threshold: 0.3 }
+    ).observe(visionSection);
+  }
+
+  /* --------------------------------------------------------------------------
+   * 9. Founder Section Scroll-Driven Parallax & Zoom
+   * Zooms out and de-blurs the background portrait while the content fades in.
+   * -------------------------------------------------------------------------- */
+  const founderSection = $('founder');
+  const founderSticky = founderSection?.querySelector('.fsin');
+  const founderBg = $('fbg');
+  const founderPortrait = $('fpor');
+  const founderContent = founderSection?.querySelector('.fcon');
+
+  if (founderSection && founderSticky && founderBg && founderPortrait && founderContent) {
+    founderBg.src = founderPortrait.src;
+
+    const updateFounderScroll = () => {
+      if (window.innerWidth <= 820) {
+        founderContent.style.opacity = '';
+        founderContent.style.transform = '';
+        return;
+      }
+      if (prefersReducedMotion.matches) return;
+
+      const rect = founderSection.getBoundingClientRect();
+      const stickyTop = parseFloat(getComputedStyle(founderSticky).top) || 80;
+      const scrollRange = rect.height - founderSticky.offsetHeight;
+      if (scrollRange <= 0) return; // section hidden (another page is showing)
+
+      const progress = Math.min(1, Math.max(0, (stickyTop - rect.top) / scrollRange));
+      const zoom = smoothstep(0, 0.6, progress);
+      const fade = smoothstep(0.45, 0.8, progress);
+
+      founderBg.style.transform = `scale(${3.2 - 2.15 * zoom})`;
+      founderBg.style.filter = `blur(${7 - 3 * zoom}px)`;
+      founderBg.style.opacity = String(0.9 - 0.78 * smoothstep(0.35, 0.8, progress));
+      founderContent.style.opacity = String(fade);
+      founderContent.style.transform = `translateY(${24 * (1 - fade)}px)`;
+    };
+
+    if (prefersReducedMotion.matches) {
+      founderBg.style.cssText = 'opacity: .15; transform: none; filter: blur(4px)';
+      founderContent.style.opacity = '1';
+    }
+
+    window.addEventListener('scroll', updateFounderScroll, { passive: true });
+    window.addEventListener('resize', updateFounderScroll);
+    updateFounderScroll();
+  }
+
+  /* --------------------------------------------------------------------------
+   * 10. Contact Form
+   * Sends the message to a Google Apps Script web app (emails you and saves a
+   * row in the Google Sheet). If SCRIPT_URL is not a deployed web app link,
+   * the form falls back to opening the visitor's email app, so messages are
+   * never lost.
+   * -------------------------------------------------------------------------- */
+  const SCRIPT_URL =
+    'https://script.google.com/macros/s/AKfycbwbOK11lcvekpqOpOuxlH11sGqX0yNz10TTaFyv_AP5GoJOj4NpHpgnwdFYUvpsz5--/exec';
+  const MAIL_TO = 'nmtheatreresidence26@gmail.com';
+  // Only a deployed web app link (…/macros/s/…/exec) can receive the form; an
+  // editor link (…/projects/…/edit) never can.
+  const WEB_APP_PATTERN = /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[^/]+\/exec$/;
+  const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  // Trim, drop control characters (keep line breaks in the message) and cap the length
+  const clean = (value, max, multiline = false) => {
+    const text = String(value ?? '');
+    const stripped = multiline
+      ? text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+      : text.replace(/[\u0000-\u001F\u007F]/g, ' ');
+    return stripped.trim().slice(0, max);
+  };
+
+  const contactForm = $('cf');
+  const contactStatus = $('cs');
+
+  if (contactForm && contactStatus) {
+    let isSending = false;
+
+    contactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (isSending) return;
+
+      const button = contactForm.querySelector('button[type="submit"]');
+      const formData = new FormData(contactForm);
+
+      // Honeypot: real visitors never see or fill this field, bots do
+      if (clean(formData.get('website'), 200) !== '') {
+        contactStatus.textContent = 'Thank you! Your message has been sent.';
+        contactForm.reset();
+        return;
+      }
+
+      const name = clean(formData.get('n'), 80);
+      const email = clean(formData.get('e'), 120);
+      const message = clean(formData.get('m'), 2000, true);
+
+      if (!name || !email || !message) {
+        contactStatus.textContent = 'Please fill in your name, email, and message.';
+        return;
+      }
+      if (!EMAIL_PATTERN.test(email)) {
+        contactStatus.textContent = 'Please enter a valid email address.';
+        return;
+      }
+
+      if (!WEB_APP_PATTERN.test(SCRIPT_URL)) {
+        // Endpoint not configured: fall back to the visitor's email app
+        const subject = encodeURIComponent(`Message from ${name}`);
+        const body = encodeURIComponent(`${message}\n\n${name} (${email})`);
+        window.location.href = `mailto:${MAIL_TO}?subject=${subject}&body=${body}`;
+        contactStatus.textContent = `Opening your email app. If nothing opens, please write to ${MAIL_TO}.`;
+        return;
+      }
+
+      const payload = new FormData();
+      payload.append('n', name);
+      payload.append('e', email);
+      payload.append('m', message);
+
+      isSending = true;
+      button.disabled = true;
+      button.textContent = 'Sending...';
+      contactStatus.textContent = '';
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+
+      fetch(SCRIPT_URL, { method: 'POST', body: payload, signal: controller.signal })
+        .then((res) => {
+          if (!res.ok) throw new Error(`Server answered HTTP ${res.status}`);
+          return res.text();
+        })
+        .then((text) => {
+          let data;
+          try {
+            data = JSON.parse(text);
+          } catch {
+            throw new Error(`The script did not return JSON (is the newest version deployed?): ${text.slice(0, 160)}`);
+          }
+          if (data?.result === 'success') {
+            contactStatus.textContent = 'Thank you! Your message has been sent.';
+            contactForm.reset();
+          } else {
+            console.error('Contact form: script replied', data);
+            contactStatus.textContent = 'Could not send your message. Please try again.';
+          }
+        })
+        .catch((error) => {
+          console.error('Contact form:', error);
+          contactStatus.textContent = `Something went wrong. Please email ${MAIL_TO} directly.`;
+        })
+        .finally(() => {
+          clearTimeout(timeout);
+          isSending = false;
+          button.disabled = false;
+          button.textContent = 'Send Message';
+        });
+    });
+  }
+
+  /* --------------------------------------------------------------------------
+   * 11. Program "More Info" Buttons
+   * Cards with data-href open that page; the others jump to the contact form
+   * with the program name pre-filled in the message.
+   * -------------------------------------------------------------------------- */
+  const messageField = $('fm');
+  const contactSection = $('contact');
+
+  document.querySelectorAll('.pc .more').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const card = btn.closest('.pc');
+      if (!card) return;
+
+      if (card.dataset.href) {
+        window.location.href = card.dataset.href;
+        return;
+      }
+      if (messageField && contactSection) {
+        messageField.value = `Hello, I would like more information about ${card.dataset.prog}.`;
+        contactSection.scrollIntoView({ behavior: 'smooth' });
+        setTimeout(() => messageField.focus({ preventScroll: true }), 700);
+      }
+    });
   });
 
-  /* More Info: jump to the contact form with the program pre-filled */
-  var fmsg=document.getElementById('fm');
-  [].forEach.call(document.querySelectorAll('.pc .more'),function(b){b.addEventListener('click',function(e){
-    e.stopPropagation();var hf=b.closest('.pc').dataset.href;if(hf){location.href=hf;return}fmsg.value='Hello, I would like more information about '+b.closest('.pc').dataset.prog+'.';
-    document.getElementById('contact').scrollIntoView({behavior:'smooth'});setTimeout(function(){fmsg.focus({preventScroll:true})},700)})});
-})();
+  /* --------------------------------------------------------------------------
+   * 12. Film Page (The Land of Movies): scroll reveal & filmstrip
+   * `.rise` elements fade in once as they scroll into view (all inner pages
+   * use this). The filmstrips part outward when scrolled into view or hovered
+   * and close on mouse-leave.
+   * -------------------------------------------------------------------------- */
+  const strips = $('strips');
+  if (strips) {
+    document.documentElement.classList.add('js');
 
-/* ===================== Film page (The Land of Movies) ===================== */
-(function(){
-  if(!document.getElementById('strips'))return; /* film page only */
-  document.documentElement.classList.add('js');
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('in');
+          revealObserver.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -6% 0px' }
+    );
+    document.querySelectorAll('.rise').forEach((el) => revealObserver.observe(el));
 
-  /* Scroll reveal */
-  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.08,rootMargin:'0px 0px -6% 0px'});
-  [].forEach.call(document.querySelectorAll('.rise'),function(el){io.observe(el)});
-
-  /* Filmstrip: strips part outward when scrolled into view or hovered, close on mouse-leave */
-  var st=document.getElementById('strips');
-  new IntersectionObserver(function(es,o){if(es[0].isIntersecting){st.classList.add('open');o.disconnect()}},{threshold:.6}).observe(st);
-  st.addEventListener('mouseenter',function(){st.classList.add('open')});
-  st.addEventListener('mouseleave',function(){st.classList.remove('open')});
-})();
-
-/* ===================== School page (MNFPAC) ===================== */
-(function(){
-  var c=document.getElementById('clap');if(!c)return;
-  /* Touch devices have no hover: tap toggles the open slate */
-  c.addEventListener('click',function(){if(!matchMedia('(hover:hover)').matches)c.classList.toggle('on')});
-  c.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();c.classList.toggle('on')}});
-})();
-
-/* ===================== Page 6: mic stand animation (plays when scrolled into view, replays on hover) ===================== */
-(function(){
-  var m=document.getElementById('micanim'); if(!m)return;
-  var reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  if(reduce){m.classList.add('on');return}
-  var busy=false;
-  function play(){m.classList.add('on')}
-  new IntersectionObserver(function(es,io){es.forEach(function(e){if(e.isIntersecting){play();io.disconnect()}})},{threshold:.4}).observe(m);
-  function replay(){
-    if(busy||!m.classList.contains('on'))return; busy=true;
-    m.classList.remove('on'); void m.offsetWidth;
-    setTimeout(function(){play();setTimeout(function(){busy=false},2200)},60);
+    new IntersectionObserver(
+      ([entry], observer) => {
+        if (!entry.isIntersecting) return;
+        strips.classList.add('open');
+        observer.disconnect();
+      },
+      { threshold: 0.6 }
+    ).observe(strips);
+    strips.addEventListener('mouseenter', () => strips.classList.add('open'));
+    strips.addEventListener('mouseleave', () => strips.classList.remove('open'));
   }
-  m.addEventListener('mouseenter',replay);
-  m.addEventListener('click',replay);
-})();
 
-/* Safety: every link that opens a new tab gets rel="noopener noreferrer" */
-(function(){
-  [].forEach.call(document.querySelectorAll('a[target="_blank"]'),function(a){
-    var r=(a.getAttribute('rel')||'').split(/\s+/).filter(Boolean);
-    ['noopener','noreferrer'].forEach(function(t){if(r.indexOf(t)<0)r.push(t)});
-    a.setAttribute('rel',r.join(' '));
+  /* --------------------------------------------------------------------------
+   * 13. School Page (MNFPAC): clapperboard
+   * Touch devices have no hover, so a tap (or Enter/Space) toggles the slate.
+   * -------------------------------------------------------------------------- */
+  const clapper = $('clap');
+  if (clapper) {
+    clapper.addEventListener('click', () => {
+      if (!anyHover.matches) clapper.classList.toggle('on');
+    });
+    clapper.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        clapper.classList.toggle('on');
+      }
+    });
+  }
+
+  /* --------------------------------------------------------------------------
+   * 14. Safety: links that open a new tab always get rel="noopener noreferrer"
+   * -------------------------------------------------------------------------- */
+  document.querySelectorAll('a[target="_blank"]').forEach((link) => {
+    const rel = new Set((link.getAttribute('rel') || '').split(/\s+/).filter(Boolean));
+    rel.add('noopener');
+    rel.add('noreferrer');
+    link.setAttribute('rel', [...rel].join(' '));
   });
 })();
