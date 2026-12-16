@@ -156,6 +156,8 @@ transition:transform .55s var(--bounce),opacity var(--t),box-shadow var(--t)}
 .ptn{background:#fff;padding:var(--gap) 0;color:#1E1E1E}
 /* Heading above the partner logos (was an inline style in index.html) */
 .ptn-title{text-align:center;margin:0 0 40px 0}
+/* Top row of two logos: half the width, centred, so they sit above the middle two columns of the grid below */
+.pw.pw-top{grid-template-columns:repeat(2,1fr);width:min(46%,calc(var(--wrap) / 2));margin-bottom:28px}
 .pw{display:grid;grid-template-columns:repeat(4,1fr);gap:28px 24px;align-items:center;justify-items:center}
 .pw img{width:min(100%,180px);height:72px;object-fit:contain;opacity:.82;transition:opacity var(--t),transform var(--t)}.pw img:hover{opacity:1;transform:scale(1.05)}
 /* footer */
@@ -196,6 +198,7 @@ transition:transform .55s var(--bounce),opacity var(--t),box-shadow var(--t)}
  .fcon{opacity:1!important;transform:none!important;grid-template-columns:1fr;gap:24px;padding:28px 20px}.fpor{height:auto;width:min(100%,360px)}
  .exg{grid-template-columns:1fr}.gt{grid-template-columns:1fr;padding:28px 20px;gap:28px}
  .pw{grid-template-columns:repeat(2,1fr)}.fw{grid-template-columns:1fr;gap:32px}
+ .pw.pw-top{width:min(92%,var(--wrap))} /* phones: the two top logos fill a normal 2-column row */
  .ft-cont h3{display:none}.ft-cont{margin-top:-20px} /* phones: one column, so the two Programs lists read as one */
  .quote i.a{top:-24px}.quote i.b{bottom:-36px}
 }
