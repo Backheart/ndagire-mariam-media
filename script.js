@@ -418,7 +418,8 @@
    * the form falls back to opening the visitor's email app, so messages are
    * never lost.
    * -------------------------------------------------------------------------- */
-  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwIr14CvE-tgcgg5v3ddRDFL7qmCvoRLhwY0vryeHxXlpWOLFJi2G5IDasGtHdwpenGXg/exec';
+  const SCRIPT_URL =
+    'https://script.google.com/macros/s/AKfycbwIr14CvE-tgcgg5v3ddRDFL7qmCvoRLhwY0vryeHxXlpWOLFJi2G5IDasGtHdwpenGXg/exec';
   const MAIL_TO = 'nmmedia2023@gmail.com';
   // Only a deployed web app link (…/macros/s/…/exec) can receive the form; an
   // editor link (…/projects/…/edit) never can.

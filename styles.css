@@ -268,6 +268,7 @@ svg.deco{overflow:visible}
 .awards h2{margin:0 0 22px;font-size:var(--h2);font-weight:800}
 .awards ul{list-style:inside disc;margin:0;padding:0;font-size:.875rem;line-height:1.55}
 .awards li+li{margin-top:12px}
+.awards .aw-sub{margin:26px 0 12px;font-size:1.05rem;font-weight:700}
 
 /* 7. Behind-the-scenes gallery */
 .gal{width:min(92%,960px);margin-inline:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
