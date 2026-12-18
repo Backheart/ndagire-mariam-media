@@ -498,7 +498,7 @@ svg.deco{overflow:visible}
 .p5-ghost img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) sepia(.35)}
 /* 2 intro */
 .p3>.p5-intro{max-width:840px;padding:56px 20px 8px;display:grid;justify-items:center;gap:12px}
-.fnl-logo{width:clamp(110px,14vw,150px);height:auto}
+.fnl-logo{width:clamp(110px,14vw,200px);height:auto}
 .p5-intro h2{margin:6px 0 0;font:800 clamp(2rem,4.2vw,3rem)/1.1 'Hanuman',Georgia,serif;color:var(--crimson)}
 .p5-intro h3{margin:0;font-size:clamp(1.05rem,1.6vw,1.25rem);font-weight:700}
 .p5-intro p{font-size:1rem;line-height:1.7;margin:4px 0 0}
@@ -576,7 +576,7 @@ svg.deco{overflow:visible}
 .p6 .fg{position:relative;z-index:1}
 /* 2 */
 .p6>.p6-intro{width:100%;max-width:720px;margin-inline:auto;text-align:center;padding:56px 20px 40px;display:grid;justify-items:center;gap:14px}
-.nmi-logo{height:clamp(150px,18vw,290px);width:auto}
+.nmi-logo{height:clamp(150px,18vw,200px);width:auto}
 .p6-intro h2{margin:6px 0 0;font:800 clamp(1.75rem,2.6vw,2.25rem)/1.15 'Hanuman',Georgia,serif;color:#8B261D}
 /* 3 */
 .p6>.p6-spot{position:relative;width:min(92%,960px);max-width:960px;margin:32px auto;padding:96px 24px;box-sizing:border-box}
@@ -807,7 +807,7 @@ svg.deco{overflow:visible}
 .p9 h2{margin:0;text-align:center;text-transform:uppercase;font-weight:900;font-size:clamp(1.4rem,2.6vw,2rem);line-height:1.15}
 /* 2 */
 .p9>.p9-intro{width:min(100%,760px);margin:0 auto;padding:56px 20px 36px;text-align:center}
-.p9-intro .emblem{height:76px;width:auto;margin:0 auto 26px}
+.p9-intro .emblem{height:200px;width:auto;margin:0 auto 26px}
 .p9-intro p{font-size:1.05rem}
 /* 3, 4 */
 .p9>.p9-row{width:min(100%,1100px);margin:40px auto;padding:24px;display:grid;gap:36px;align-items:center}
